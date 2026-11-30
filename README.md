@@ -46,7 +46,8 @@ Test set, 12,630 images. Every accuracy below comes from a single run, so small 
 | Model | Image size | Epochs | Trainable params | Test accuracy | Macro F1 | Inference (ms/img) |
 |---|---|---|---|---|---|---|
 | HOG + SVM | 64 | n/a | n/a | 90.63% | 0.894 | 1.45 (HOG features; SVM adds about 0.02) |
-| Baseline CNN (scratch) | 32 | 10 | 99,243 | 75.43% | 0.696 | 1.00 |
+| Baseline CNN (scratch), 10 epochs | 32 | 10 | 99,243 | 75.43% | 0.696 | 1.00 |
+| Baseline CNN (scratch), 20 epochs | 32 | 20 | 99,243 | 89.26% | 0.829 | 1.00 |
 | ResNet-18, frozen | 64 | 5 | 22,059 | 43.75% | 0.336 | 10.45 |
 | **ResNet-18, full fine-tuning** | 64 | 3 | 11,198,571 | **96.76%** | **0.954** | 10.45 |
 | MobileNetV3-Small, full fine-tuning | 64 | 3 | 1,561,931 | 79.28% | 0.725 | 9.63 |
@@ -60,13 +61,20 @@ Inference times are medians from the controlled benchmark below, not from the tr
 | Frozen, 5 epochs | 43.75% | 49.74% |
 | Full fine-tuning, 3 epochs | 96.76% | 94.66% |
 
-### Training set size (ResNet-18 frozen, 64 px, 5 epochs, with augmentation)
+### Image resolution (ResNet-18 frozen, 5 epochs, with augmentation, 100% data)
 
-| Training data | Test accuracy | Macro F1 |
+| Input size | Test accuracy | Macro F1 |
 |---|---|---|
-| 10% | 37.03% | 0.253 |
-| 50% | 40.82% | 0.306 |
-| 100% | 43.75% | 0.336 |
+| 64 px | 43.75% | 0.336 |
+| 96 px | 51.46% | 0.407 |
+
+### Training set size (ResNet-18, 64 px, with augmentation)
+
+| Training data | Frozen, 5 epochs: accuracy (macro F1) | Fine-tuned, 3 epochs: accuracy (macro F1) |
+|---|---|---|
+| 10% (2,131 images) | 37.03% (0.253) | 77.15% (0.648) |
+| 50% (10,656 images) | 40.82% (0.306) | 93.36% (0.904) |
+| 100% (21,312 images) | 43.75% (0.336) | 96.76% (0.954) |
 
 ### Inference benchmark
 
@@ -83,7 +91,7 @@ ResNet-18's timing varies a lot between runs (large standard deviation), so medi
 
 ### Per-class analysis
 
-`analyze.py` re-evaluates a trained model on the test set and saves per-class precision/recall/F1, the most common confusions, and a grid of misclassified images (`results/analysis/`). Run on the three models trained by Riya:
+`analyze.py` re-evaluates a trained model on the test set and saves per-class precision/recall/F1, the most common confusions, and a grid of misclassified images (`results/analysis/`). Run on three of the models trained by Riya (the per-class analysis was done before the 20-epoch baseline run):
 
 **ResNet-18, full fine-tuning (96.76%)**
 - Weakest classes (F1): Ice/snow 0.754, Double curve 0.822, End of no passing 0.838, Bicycles crossing 0.845.
@@ -94,18 +102,19 @@ ResNet-18's timing varies a lot between runs (large standard deviation), so medi
 - Errors are dominated by speed-limit signs: Speed limit 30 → 50 (255 images), 120 → 80 (127), 70 → 50 (118).
 - Speed limit 20 and Road narrows (right) have F1 of 0.000, so these classes are never predicted correctly.
 
-**Baseline CNN (75.43%)**
+**Baseline CNN, 10 epochs (75.43%)**
 - Many different speed limits (50, 100, 60, 120, 70, 30) are predicted as Speed limit 80, which has recall 0.954 but F1 0.504. This is consistent with a model that has not converged after 10 epochs.
 
 The explanations above are hypotheses. The misclassified-image grids in `results/analysis/` are the evidence for checking them (for example, whether failures are small, blurry or dark images).
 
 ### Observations so far
 
-- Fine-tuned ResNet-18 is the best model (96.76%), ahead of the classical HOG + SVM baseline (90.63%) and far ahead of the CNN trained from scratch (75.43%).
+- Fine-tuned ResNet-18 is the best model (96.76%), ahead of the classical HOG + SVM baseline (90.63%) and the CNN trained from scratch (89.26% after 20 epochs, 75.43% after 10). The comparison is not fully controlled: the models differ in input size and number of epochs.
 - Pretraining only pays off when the weights are fine-tuned: the same ResNet-18 reaches 43.75% frozen and 96.76% fine-tuned. At 64 px the frozen ImageNet features appear to be a poor match for the task.
 - Augmentation hurt the frozen model (about 6 points lower) but helped the fine-tuned model (about 2 points higher). The no-augmentation fine-tuned run reached 99.5% training accuracy but only 94.66% test accuracy, which indicates more overfitting.
-- For the frozen model, more training data helps only slightly (37% to 44% from 10% to 100%).
-- The baseline CNN had not converged after 10 epochs (training loss still falling), so its score is a lower bound.
+- For the frozen model, more training data helps only slightly (37% to 44% from 10% to 100%). The fine-tuned model is much more data-sensitive: 77.15% with 10% of the data, 93.36% with 50% and 96.76% with all of it.
+- Raising the input size from 64 to 96 px improved the frozen ResNet-18 from 43.75% to 51.46%, but it stayed far below the fine-tuned model, so resolution explains only part of the gap.
+- Training the baseline CNN for 20 epochs instead of 10 raised its test accuracy from 75.43% to 89.26%, so its first result mostly reflected undertraining. Its validation accuracy was still fluctuating at epoch 20, so it may not have converged.
 - HOG + SVM trained in about 2 minutes on a laptop CPU and runs at about 1.5 ms per image, which makes it a strong cost-efficiency reference.
 
 ### Caveats
@@ -166,8 +175,9 @@ The first run downloads GTSRB into `data/` automatically. Run names encode the s
 # Classical baseline
 python run_hog_svm.py
 
-# Baseline CNN trained from scratch
+# Baseline CNN trained from scratch (10 and 20 epochs; --tag keeps the runs from overwriting each other)
 python run_resnet.py --model baseline --img_size 32 --epochs 10
+python run_resnet.py --model baseline --img_size 32 --epochs 20 --tag 20ep
 
 # Pretrained models (64x64 images for CPU)
 python run_resnet.py --model resnet18 --freeze --img_size 64 --epochs 5
@@ -181,6 +191,11 @@ python run_resnet.py --model resnet18 --no_augment --img_size 64 --epochs 3
 # Training-set-size experiments
 python run_resnet.py --model resnet18 --freeze --fraction 0.1 --img_size 64 --epochs 5
 python run_resnet.py --model resnet18 --freeze --fraction 0.5 --img_size 64 --epochs 5
+python run_resnet.py --model resnet18 --fraction 0.1 --img_size 64 --epochs 3
+python run_resnet.py --model resnet18 --fraction 0.5 --img_size 64 --epochs 3
+
+# Resolution experiment
+python run_resnet.py --model resnet18 --freeze --img_size 96 --epochs 5
 ```
 
 ### Analysis
@@ -196,7 +211,7 @@ python benchmark_inference.py        # inference timing -> results/inference_ben
 
 | Member | Responsibilities |
 |---|---|
-| Riya Dave | Data pipeline, HOG + SVM, baseline CNN, ResNet-18 frozen and full fine-tuning runs, no-augmentation fine-tuning run, per-class analysis and inference benchmark |
+| Riya Dave | Data pipeline, HOG + SVM, baseline CNN (10 and 20 epochs), ResNet-18 frozen and full fine-tuning runs, no-augmentation fine-tuning run, fine-tuned 10%/50% runs, 96 px run, per-class analysis and inference benchmark |
 | Jannis Saini | MobileNetV3-Small, frozen ResNet-18 no-augmentation and 10%/50% training-size runs, evaluation figures |
 
 ## References and acknowledgments

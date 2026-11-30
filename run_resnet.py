@@ -29,16 +29,23 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--batch_size", type=int, default=64)
     ap.add_argument("--optimizer", default="adam", choices=["adam", "sgd"])
+    ap.add_argument("--tag", default="",
+                    help="optional suffix for the run name, e.g. 20ep, so a rerun does not overwrite earlier results")
+    ap.add_argument("--num_workers", type=int, default=0,
+                    help="parallel data-loading processes; try 4 to speed up epochs")
     args = ap.parse_args()
 
     lr = args.lr or (1e-3 if (args.freeze or args.model == "baseline") else 3e-4)
     name = (f"{args.model}_{'frozen' if args.freeze else 'full'}_{args.img_size}px"
             f"_{'noaug' if args.no_augment else 'aug'}_frac{args.fraction}")
+    if args.tag:
+        name += f"_{args.tag}"
     print("Run name:", name, "| device:", get_device())
 
     train_loader, val_loader, test_loader, nc = get_dataloaders(
         img_size=args.img_size, batch_size=args.batch_size,
-        augment=not args.no_augment, train_fraction=args.fraction)
+        augment=not args.no_augment, train_fraction=args.fraction,
+        num_workers=args.num_workers)
 
     if args.model == "baseline":
         model = BaselineCNN(nc)

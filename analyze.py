@@ -30,7 +30,7 @@ def build_model(model_name):
 
 if __name__ == "__main__":
     name = sys.argv[1]
-    m = re.match(r"(\w+?)_(frozen|full)_(\d+)px_(aug|noaug)_frac([\d.]+)$", name)
+    m = re.match(r"(\w+?)_(frozen|full)_(\d+)px_(aug|noaug)_frac([\d.]+)(?:_\w+)?$", name)
     if not m:
         sys.exit("Run name must look like resnet18_full_64px_aug_frac1.0")
     model_name, _, size, _, _ = m.groups()

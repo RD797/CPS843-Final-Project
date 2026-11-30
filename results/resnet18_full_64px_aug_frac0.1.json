@@ -1,0 +1,40 @@
+{
+  "model": "resnet18",
+  "frozen_backbone": false,
+  "img_size": 64,
+  "epochs": 3,
+  "lr": 0.0003,
+  "optimizer": "adam",
+  "augmentation": true,
+  "train_fraction": 0.1,
+  "params_total": 11198571,
+  "params_trainable": 11198571,
+  "test_acc": 0.7714964370546318,
+  "test_macro_f1": 0.6478625120900214,
+  "best_val_acc": 0.8475975975975976,
+  "total_train_time_s": 315.3265187740326,
+  "inference_ms_per_image": 25.446316824012207,
+  "device": "cpu",
+  "history": {
+    "train_loss": [
+      2.328618459833558,
+      0.9191118353188513,
+      0.4573919018184227
+    ],
+    "train_acc": [
+      0.37963397465978416,
+      0.7142186766776162,
+      0.8568747067104646
+    ],
+    "val_acc": [
+      0.5647522522522522,
+      0.7845345345345346,
+      0.8475975975975976
+    ],
+    "epoch_time": [
+      170.01031708717346,
+      53.477126598358154,
+      91.40530395507812
+    ]
+  }
+}

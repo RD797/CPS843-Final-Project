@@ -214,10 +214,10 @@ python benchmark_inference.py        # inference timing -> results/inference_ben
 | Riya Dave | Data pipeline, HOG + SVM, baseline CNN (10 and 20 epochs), ResNet-18 frozen and full fine-tuning runs, no-augmentation fine-tuning run, fine-tuned 10%/50% runs, 96 px run, per-class analysis and inference benchmark |
 | Jannis Saini | MobileNetV3-Small, frozen ResNet-18 no-augmentation and 10%/50% training-size runs, evaluation figures |
 
-## References and acknowledgments
+## Main References and acknowledgments
 
 - J. Stallkamp, M. Schlipsing, J. Salmen, C. Igel, "Man vs. computer: Benchmarking machine learning algorithms for traffic sign recognition," *Neural Networks*, 2012 (GTSRB dataset).
 - K. He, X. Zhang, S. Ren, J. Sun, "Deep residual learning for image recognition," CVPR, 2016 (ResNet).
 - A. Howard et al., "Searching for MobileNetV3," ICCV, 2019.
-- N. Dalal, B. Triggs, "Histograms of oriented gradients for human detection," CVPR, 2005 (HOG).
+-  P. Sermanet and Y. LeCun, "Traffic sign recognition with multi-scale convolutional networks," in Proc. Int. Joint Conf. Neural Networks (IJCNN), 2011
 - Pretrained weights and GTSRB loader from [PyTorch / torchvision](https://pytorch.org/vision/stable/index.html); classical features and SVM from scikit-image and scikit-learn.
